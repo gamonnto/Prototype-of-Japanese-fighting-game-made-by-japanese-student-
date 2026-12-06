@@ -123,21 +123,55 @@ class FightingGame {
             this.keys[e.code] = false;
         });
 
-        const bindTouch = (id, key) => {
+        // スマホ・タブレット判定＆縦画面チェック
+        this.isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+        const checkOrientation = () => {
+            const notice = document.getElementById('rotate-notice');
+            if (!notice) return;
+            if (this.isTouchDevice && window.innerHeight > window.innerWidth) {
+                notice.classList.remove('hidden');
+            } else {
+                notice.classList.add('hidden');
+            }
+        };
+        window.addEventListener('resize', checkOrientation);
+        checkOrientation();
+
+        // タッチボタンをPCキー入力＆隠しコマンド履歴と連動
+        const bindTouch = (id, shortKey, keyCode) => {
             const btn = document.getElementById(id);
             if (!btn) return;
-            btn.addEventListener('touchstart', (e) => { e.preventDefault(); this.touchState[key] = true; sound.init(); });
-            btn.addEventListener('touchend', (e) => { e.preventDefault(); this.touchState[key] = false; });
+
+            const press = (e) => {
+                if (e.cancelable) e.preventDefault();
+                if (!this.touchState[shortKey]) {
+                    this.touchState[shortKey] = true;
+                    if (this.p1) this.p1.recordInput(keyCode);
+                }
+                sound.init();
+            };
+
+            const release = (e) => {
+                if (e.cancelable) e.preventDefault();
+                this.touchState[shortKey] = false;
+            };
+
+            btn.addEventListener('touchstart', press, { passive: false });
+            btn.addEventListener('touchend', release, { passive: false });
+            btn.addEventListener('touchcancel', release, { passive: false });
+            btn.addEventListener('mousedown', press);
+            btn.addEventListener('mouseup', release);
+            btn.addEventListener('mouseleave', release);
         };
 
-        bindTouch('btn-up', 'W');
-        bindTouch('btn-down', 'S');
-        bindTouch('btn-left', 'A');
-        bindTouch('btn-right', 'D');
-        bindTouch('btn-light', 'J');
-        bindTouch('btn-heavy', 'K');
-        bindTouch('btn-special', 'L');
-        bindTouch('btn-super', 'U');
+        bindTouch('btn-up', 'W', 'KeyW');
+        bindTouch('btn-down', 'S', 'KeyS');
+        bindTouch('btn-left', 'A', 'KeyA');
+        bindTouch('btn-right', 'D', 'KeyD');
+        bindTouch('btn-light', 'J', 'KeyJ');
+        bindTouch('btn-heavy', 'K', 'KeyK');
+        bindTouch('btn-special', 'L', 'KeyL');
+        bindTouch('btn-super', 'U', 'KeyU');
     }
 
     startBattle() {
