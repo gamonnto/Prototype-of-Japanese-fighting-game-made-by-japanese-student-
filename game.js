@@ -233,6 +233,7 @@ class FightingGame {
 
         this.gameState = 'FIGHT';
         document.getElementById('hud').classList.remove('hidden');
+        if (this.isTouchDevice) document.getElementById('touch-controls').classList.remove('hidden');
         document.getElementById('pause-btn').classList.remove('hidden');
         document.getElementById('main-menu').classList.add('hidden');
         document.getElementById('difficulty-modal').classList.add('hidden');
