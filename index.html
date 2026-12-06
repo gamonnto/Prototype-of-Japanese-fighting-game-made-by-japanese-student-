@@ -422,29 +422,38 @@
                 </div>
             </div>
 
-            <!-- タッチバーチャルパッド -->
-            <div id="touch-controls" class="pointer-events-auto flex justify-between items-end w-full pb-2 px-2 sm:hidden opacity-80">
-                <div class="grid grid-cols-3 gap-1 w-36 h-36">
+            <!-- タッチバーチャルパッド（スマホ・タブレット用） -->
+            <div id="touch-controls" class="hidden pointer-events-auto flex justify-between items-end w-full pb-2 px-3 opacity-85 select-none">
+                <!-- 左手：十字キー -->
+                <div class="grid grid-cols-3 gap-1.5 w-36 h-36">
                     <div></div>
-                    <button id="btn-up" class="v-btn bg-gray-800/80 active:bg-cyan-600 text-white rounded-lg flex items-center justify-center font-bold text-xl border border-gray-600">▲</button>
+                    <button id="btn-up" class="v-btn bg-gray-800/85 active:bg-cyan-600 text-white rounded-xl flex items-center justify-center font-bold text-xl border-2 border-gray-500">▲</button>
                     <div></div>
-                    <button id="btn-left" class="v-btn bg-gray-800/80 active:bg-cyan-600 text-white rounded-lg flex items-center justify-center font-bold text-xl border border-gray-600">◀</button>
-                    <button id="btn-down" class="v-btn bg-gray-800/80 active:bg-cyan-600 text-white rounded-lg flex items-center justify-center font-bold text-xl border border-gray-600">▼</button>
-                    <button id="btn-right" class="v-btn bg-gray-800/80 active:bg-cyan-600 text-white rounded-lg flex items-center justify-center font-bold text-xl border border-gray-600">▶</button>
+                    <button id="btn-left" class="v-btn bg-gray-800/85 active:bg-cyan-600 text-white rounded-xl flex items-center justify-center font-bold text-xl border-2 border-gray-500">◀</button>
+                    <button id="btn-down" class="v-btn bg-gray-800/85 active:bg-cyan-600 text-white rounded-xl flex items-center justify-center font-bold text-xl border-2 border-gray-500">▼</button>
+                    <button id="btn-right" class="v-btn bg-gray-800/85 active:bg-cyan-600 text-white rounded-xl flex items-center justify-center font-bold text-xl border-2 border-gray-500">▶</button>
                 </div>
 
+                <!-- 右手：4ボタン（弱・強・必殺・奥義） -->
                 <div class="grid grid-cols-2 gap-2 w-44 h-36">
-                    <button id="btn-light" class="v-btn bg-blue-600/80 active:bg-blue-400 text-white rounded-xl flex items-center justify-center font-bold text-xs border border-blue-400">弱(J)</button>
-                    <button id="btn-heavy" class="v-btn bg-red-600/80 active:bg-red-400 text-white rounded-xl flex items-center justify-center font-bold text-xs border border-red-400">強(K)</button>
-                    <button id="btn-special" class="v-btn bg-yellow-600/80 active:bg-yellow-400 text-white rounded-xl flex items-center justify-center font-bold text-xs border border-yellow-400">必殺(L)</button>
-                    <button id="btn-super" class="v-btn bg-purple-600/80 active:bg-purple-400 text-white rounded-xl flex items-center justify-center font-bold text-xs border border-purple-400">奥義(U)</button>
+                    <button id="btn-light" class="v-btn bg-blue-600/85 active:bg-blue-400 text-white rounded-2xl flex items-center justify-center font-bold text-sm border-2 border-blue-300 shadow-lg">弱</button>
+                    <button id="btn-heavy" class="v-btn bg-red-600/85 active:bg-red-400 text-white rounded-2xl flex items-center justify-center font-bold text-sm border-2 border-red-300 shadow-lg">強</button>
+                    <button id="btn-special" class="v-btn bg-yellow-600/85 active:bg-yellow-400 text-white rounded-2xl flex items-center justify-center font-bold text-sm border-2 border-yellow-300 shadow-lg">必殺</button>
+                    <button id="btn-super" class="v-btn bg-purple-600/85 active:bg-purple-400 text-white rounded-2xl flex items-center justify-center font-bold text-sm border-2 border-purple-300 shadow-lg">奥義</button>
                 </div>
             </div>
 
         </div>
     </div>
 
-    <!-- JavaScript 読み込み（順番重要） -->
+    <!-- スマホ縦画面時の案内 -->
+    <div id="rotate-notice" class="hidden fixed inset-0 bg-black/95 z-[100] flex flex-col items-center justify-center text-center p-6">
+        <div class="text-5xl mb-4 animate-bounce">📱🔄</div>
+        <h2 class="font-yuji font-bold text-2xl text-yellow-400 mb-2">画面を横向きにしてください</h2>
+        <p class="text-sm text-gray-300">横画面にすると操作ボタンが表示され、<br>快適にプレイできます！</p>
+    </div>
+
+    <!-- JavaScript 読み込み（GitHubルート直下用） -->
     <script src="sound.js"></script>
     <script src="data.js"></script>
     <script src="fighter.js"></script>
