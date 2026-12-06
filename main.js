@@ -142,6 +142,13 @@ function closeMoveList() {
         document.getElementById('main-menu').classList.remove('hidden');
     }
 }
+document.getElementById('fullscreen-btn').addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+        document.exitFullscreen().catch(() => {});
+    }
+});
 
 document.getElementById('sound-btn').addEventListener('click', () => {
     sound.init();
