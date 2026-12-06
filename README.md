@@ -40,6 +40,7 @@
 * ---
 
 ## 更新履歴 (Update Log)
+* **2026/12/06**：レイアウト変更、bgm追加
 * **2026/12/06**：スマートフォン・タブレット対応（横画面用バーチャルパッドを追加）
 * **2026/12/06**：試作版を公開
 
@@ -89,6 +90,7 @@ No installation required—click the link below to play directly in your browser
 * ---
 
 ##Update Log
+* **2026/12/06**: Layout changes, addition of background music
 * **2026/12/06**: Added mobile & tablet support (landscape virtual gamepad)
 * **2026/12/06**: Initial prototype release
 
