@@ -452,6 +452,15 @@ class FightingGame {
     }
 
     update() {
+        // バトル中（FIGHT）以外はタッチパッドを確実に隠す
+        const tc = document.getElementById('touch-controls');
+        if (tc) {
+            if (this.gameState === 'FIGHT' && this.isTouchDevice) {
+                tc.classList.remove('hidden');
+            } else {
+                tc.classList.add('hidden');
+            }
+        }
         if (this.gameState !== 'FIGHT' && this.gameState !== 'ROUND_END') return;
 
         if (this.danzaiCutin.active) {
