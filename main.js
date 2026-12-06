@@ -111,6 +111,7 @@ function showMainMenu() {
     game.hitSlashes = [];
     game.muzzleFlashes = [];
     document.getElementById('hud').classList.add('hidden');
+    document.getElementById('touch-controls').classList.add('hidden');
     document.getElementById('pause-btn').classList.add('hidden');
     document.getElementById('pause-menu').classList.add('hidden');
     document.getElementById('difficulty-modal').classList.add('hidden');
