@@ -65,3 +65,12 @@ canvas {
     -webkit-user-select: none;
     touch-action: manipulation;
 }
+/* エンドロール配置用（JSで滑らかにスクロール制御） */
+#ending-roll-content {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translate(-50%, 720px);
+    width: 100%;
+    will-change: transform;
+}

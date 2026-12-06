@@ -18,7 +18,7 @@ const CHARACTER_DATA = {
         secColor: "#38bdf8",
         hp: 1350,
         speed: 9.0,
-        power: 0.9,
+        power: 0.8,
         specialName: "竹林月光弾",
         superName: "奥義 月華天光"
     },
@@ -62,7 +62,7 @@ const CHARACTER_DATA = {
         secColor: "#f43f5e",
         hp: 1300,
         speed: 5.8,
-        power: 0.87,
+        power: 0.76,
         specialName: "海の踊り子",
         superName: "奥義 竜宮老いの白煙"
     },
@@ -106,7 +106,7 @@ const CHARACTER_DATA = {
         secColor: "#ef4444",
         hp: 1650,
         speed: 5.0,
-        power: 1.15,
+        power: 1.2,
         specialName: "業火審判",
         superName: "奥義 冥府閻魔帳"
     }

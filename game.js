@@ -250,7 +250,8 @@ class FightingGame {
         this.showAnnouncement(this.p1Rounds + this.p2Rounds === 0 ? "勝負 開始！" : "いざ尋常に！", 1200, () => {
             this.showAnnouncement("勝負！", 800);
         });
-        sound.startBGM();
+        const isEnmaStory = (this.mode === 'STORY' && this.p2Char === 'ENMA');
+        sound.playBattleBGM(isEnmaStory, true);
     }
 
     startTimer() {
@@ -349,16 +350,16 @@ class FightingGame {
                             if (data.unlockOnClear) {
                                 unlockCharacter(data.unlockOnClear);
                                 const charName = CHARACTER_DATA[data.unlockOnClear].name;
-                                alert(`✨ 【${charName}】がプレイアブルとして解禁されました！`);
                             }
-
+                            if (this.p2Char === 'ENMA') {
+                                sound.unlockEnmaBGM();
+                            }
                             updateStoryProgress(data.stageNum);
 
                             if (currentStoryStep < STORY_DATA.length - 1) {
                                 showStoryStageSelect();
                             } else {
-                                alert("🎉 【絵巻物語 完結】昔話の世界に平和が戻った！");
-                                showMainMenu();
+                                startEndingRoll();
                             }
                         });
                     } else {

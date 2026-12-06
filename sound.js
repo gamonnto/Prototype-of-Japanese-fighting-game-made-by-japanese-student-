@@ -1,10 +1,24 @@
-/* --- Web Audio API 音響エンジン --- */
+/* --- Web Audio API & HTML5 Audio 音響エンジン --- */
 class SoundEngine {
     constructor() {
         this.ctx = null;
         this.enabled = true;
-        this.bgmTimer = null;
-        this.bgmStep = 0;
+        this.currentAudio = null;
+        this.activeAudios = []; // 生成した全Audioを管理（二重・全部再生の完全防止）
+        this.currentType = 'MENU'; // 'MENU' | 'BATTLE'
+        this.isEnmaBossFight = false;
+
+        // 選択中のBGM ('random' または 'bgm1', 'bgm2', 'bgm3', 'bgm_enma')
+        this.selectedMenuBGM = 'random';
+        this.selectedBattleBGM = 'random';
+
+        // 曲リスト定義
+        this.tracks = [
+            { id: 'bgm1', name: 'bravery heart', file: 'bravery heart.mp3', bossOnly: false },
+            { id: 'bgm2', name: '戦術的構想', file: '戦術的構想.mp3', bossOnly: false },
+            { id: 'bgm3', name: '駆け抜ける戦場の嵐', file: '駆け抜ける戦場の嵐.mp3', bossOnly: false },
+            { id: 'bgm_enma', name: '魔法大戦', file: '魔法大戦.mp3', bossOnly: true }
+        ];
     }
 
     init() {
@@ -15,6 +29,159 @@ class SoundEngine {
         if (this.ctx.state === 'suspended') {
             this.ctx.resume();
         }
+        // 初回操作時にBGMがまだ鳴っていなければ再生開始
+        if (this.enabled && (!this.currentAudio || this.currentAudio.paused)) {
+            if (this.currentType === 'BATTLE') {
+                this.playBattleBGM(this.isEnmaBossFight);
+            } else {
+                this.playMenuBGM();
+            }
+        }
+    }
+
+    // 閻魔大王を倒したことがあるか判定
+    isEnmaUnlocked() {
+        if (localStorage.getItem('enma_bgm_unlocked') === 'true') return true;
+        // すでにストーリー全章（第9章以上）クリア済みなら自動解禁
+        const cleared = parseInt(localStorage.getItem('cleared_story_stage') || '1', 10);
+        return cleared > 9;
+    }
+
+    unlockEnmaBGM() {
+        localStorage.setItem('enma_bgm_unlocked', 'true');
+    }
+
+    // 現在選べる曲一覧を取得
+    getAvailableTracks() {
+        const unlocked = this.isEnmaUnlocked();
+        return this.tracks.filter(t => !t.bossOnly || unlocked);
+    }
+
+    // メニューBGMの切り替え（ボタンクリック用）
+    cycleMenuBGM() {
+        const list = ['random', ...this.getAvailableTracks().map(t => t.id)];
+        const idx = list.indexOf(this.selectedMenuBGM);
+        this.selectedMenuBGM = list[(idx + 1) % list.length];
+        this.playMenuBGM(true);
+        return this.getBGMDisplayName(this.selectedMenuBGM);
+    }
+
+    // バトルBGMの切り替え（ステージ選択画面のボタン用）
+    cycleBattleBGM() {
+        const list = ['random', ...this.getAvailableTracks().map(t => t.id)];
+        const idx = list.indexOf(this.selectedBattleBGM);
+        this.selectedBattleBGM = list[(idx + 1) % list.length];
+        // 選んだ曲をその場で試聴再生
+        this.playBattleBGM(false, true);
+        return this.getBGMDisplayName(this.selectedBattleBGM);
+    }
+
+    getBGMDisplayName(id) {
+        if (id === 'random') return 'ランダム';
+        const track = this.tracks.find(t => t.id === id);
+        return track ? track.name : 'ランダム';
+    }
+
+    _playFile(filePath, volume = 0.45) {
+        if (!this.enabled) return;
+
+        // すでに同じ曲が正常に再生中なら途切れさせない
+        if (this.currentAudio && this.currentAudio.dataset.file === filePath && !this.currentAudio.paused) {
+            return;
+        }
+
+        // 新しい曲を鳴らす前に、鳴っているすべてのAudioを完全に止める
+        this.stopBGM();
+
+        const audio = new Audio(filePath);
+        audio.dataset.file = filePath;
+        audio.loop = true;
+        audio.volume = volume;
+
+        this.currentAudio = audio;
+        this.activeAudios.push(audio);
+
+        const playPromise = audio.play();
+        if (playPromise !== undefined) {
+            playPromise.catch(() => {
+                // ブラウザの自動再生制限でブロックされた場合は掃除して次のクリックで鳴らす
+                this._removeAudioInstance(audio);
+                if (this.currentAudio === audio) {
+                    this.currentAudio = null;
+                }
+            });
+        }
+    }
+
+    _removeAudioInstance(targetAudio) {
+        try {
+            targetAudio.pause();
+            targetAudio.src = '';
+        } catch (e) {}
+        this.activeAudios = this.activeAudios.filter(a => a !== targetAudio);
+    }
+
+    playMenuBGM(forceRestart = false) {
+        this.currentType = 'MENU';
+        this.isEnmaBossFight = false;
+        if (!this.enabled) return;
+        if (forceRestart) this.stopBGM();
+
+        const available = this.getAvailableTracks();
+        let track = null;
+        if (this.selectedMenuBGM === 'random') {
+            // メニューのランダム時はボス専用曲（魔法大戦）を除外した通常曲から選ぶ
+            const normalTracks = available.filter(t => !t.bossOnly);
+            const pool = normalTracks.length > 0 ? normalTracks : available;
+            track = pool[Math.floor(Math.random() * pool.length)];
+        } else {
+            track = available.find(t => t.id === this.selectedMenuBGM) || available[0];
+        }
+        if (track) this._playFile(track.file, 0.4);
+    }
+
+    playBattleBGM(isEnmaBoss = false, forceRestart = false) {
+        this.currentType = 'BATTLE';
+        this.isEnmaBossFight = isEnmaBoss;
+        if (!this.enabled) return;
+        if (forceRestart) this.stopBGM();
+
+        // ストーリーの閻魔大王戦だけは専用曲固定！
+        if (isEnmaBoss) {
+            this._playFile('魔法大戦.mp3', 0.5);
+            return;
+        }
+
+        const available = this.getAvailableTracks();
+        let track = null;
+        if (this.selectedBattleBGM === 'random') {
+            track = available[Math.floor(Math.random() * available.length)];
+        } else {
+            track = available.find(t => t.id === this.selectedBattleBGM) || available[0];
+        }
+        if (track) this._playFile(track.file, 0.45);
+    }
+
+    // 既存コードとの互換用（game.js等から呼ばれた場合）
+    startBGM() {
+        if (this.currentType === 'BATTLE') {
+            this.playBattleBGM(this.isEnmaBossFight);
+        } else {
+            this.playMenuBGM();
+        }
+    }
+
+    stopBGM() {
+        // 管理しているすべてのAudioインスタンスを強制停止・破棄（複数同時再生防止）
+        this.activeAudios.forEach(audio => {
+            try {
+                audio.pause();
+                audio.currentTime = 0;
+                audio.src = '';
+            } catch (e) {}
+        });
+        this.activeAudios = [];
+        this.currentAudio = null;
     }
 
     playHit(heavy = false) {
@@ -155,40 +322,6 @@ class SoundEngine {
 
         osc.start(now);
         osc.stop(now + 1.2);
-    }
-
-    startBGM() {
-        if (this.bgmTimer) return;
-        this.bgmStep = 0;
-        const notes = [146.83, 174.61, 196.00, 220.00, 261.63, 220.00, 196.00, 174.61];
-        this.bgmTimer = setInterval(() => {
-            if (!this.enabled || !this.ctx) return;
-            const now = this.ctx.currentTime;
-            const osc = this.ctx.createOscillator();
-            const gain = this.ctx.createGain();
-
-            const freq = notes[this.bgmStep % notes.length];
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(freq, now);
-
-            gain.gain.setValueAtTime(0.12, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-
-            osc.connect(gain);
-            gain.connect(this.ctx.destination);
-
-            osc.start(now);
-            osc.stop(now + 0.24);
-
-            this.bgmStep++;
-        }, 220);
-    }
-
-    stopBGM() {
-        if (this.bgmTimer) {
-            clearInterval(this.bgmTimer);
-            this.bgmTimer = null;
-        }
     }
 }
 

@@ -1,6 +1,7 @@
 let game = null;
 window.onload = () => {
     game = new FightingGame();
+    sound.playMenuBGM();
 };
 
 function selectGameMode(mode) {
@@ -86,6 +87,8 @@ function chooseFighter(charKey) {
 function showStageSelect() {
     
     if (!game) return;
+    const btn = document.getElementById('battle-bgm-btn');
+    if (btn) btn.innerText = `🎵 対戦BGM: ${sound.getBGMDisplayName(sound.selectedBattleBGM)}`;
     document.getElementById('char-select').classList.add('hidden');
     document.getElementById('stage-select').classList.remove('hidden');
 }
@@ -105,7 +108,7 @@ function showMainMenu() {
     if (game.timerInterval) clearInterval(game.timerInterval);
     game.clearAnnouncements();
     game.gameState = 'MENU';
-    sound.stopBGM();
+    sound.playMenuBGM();
     game.p1 = null;
     game.p2 = null;
     game.projectiles = [];
@@ -158,7 +161,7 @@ document.getElementById('sound-btn').addEventListener('click', () => {
     sound.enabled = !sound.enabled;
     document.getElementById('sound-icon').innerText = sound.enabled ? '🔊' : '🔇';
     if (!sound.enabled) sound.stopBGM();
-    else if (game && game.gameState === 'FIGHT') sound.startBGM();
+    else sound.startBGM();
 });
 
 document.getElementById('pause-btn').addEventListener('click', () => {
@@ -305,7 +308,110 @@ function loadStoryStage() {
         });
     }
 }
+let endingTimer = null;
+
+let endingAnimId = null;
+
+function startEndingRoll() {
+    const endingEl = document.getElementById('story-ending');
+    const rollEl = document.getElementById('ending-roll-content');
+    if (!endingEl || !rollEl) {
+        showMainMenu();
+        return;
+    }
+
+    // 会話画面・HUD・ポーズボタンを確実にすべて隠す
+    const dialogEl = document.getElementById('story-dialog');
+    if (dialogEl) dialogEl.classList.add('hidden');
+    document.getElementById('hud').classList.add('hidden');
+    document.getElementById('pause-btn').classList.add('hidden');
+    const tc = document.getElementById('touch-controls');
+    if (tc) tc.classList.add('hidden');
+
+    // エンディングBGM再生
+    sound._playFile('burning heart.mp3', 0.45);
+
+    endingEl.classList.remove('hidden');
+
+    // 画面の真下（コンテナの高さ分）からスタート
+    const containerHeight = endingEl.clientHeight || 720;
+    let currentY = containerHeight;
+    rollEl.style.transform = `translate(-50%, ${currentY}px)`;
+
+    // ★ここで流れるスピードを調整（小さいほどゆっくり：1.0〜1.5くらいがおすすめ）
+    const scrollSpeed = 0.4;
+    const lastBlock = rollEl.lastElementChild || rollEl;
+
+    if (endingAnimId) cancelAnimationFrame(endingAnimId);
+
+    const step = () => {
+        currentY -= scrollSpeed;
+        rollEl.style.transform = `translate(-50%, ${currentY}px)`;
+
+        // 一番最後の文字ブロックの下端（bottom）が画面の一番上（top）を通り過ぎた瞬間に即終了！
+        const endingRect = endingEl.getBoundingClientRect();
+        const lastRect = lastBlock.getBoundingClientRect();
+
+        if (lastRect.bottom < endingRect.top) {
+            finishEndingRoll();
+            return;
+        }
+        endingAnimId = requestAnimationFrame(step);
+    };
+    endingAnimId = requestAnimationFrame(step);
+}
+
+function finishEndingRoll() {
+    if (endingAnimId) {
+        cancelAnimationFrame(endingAnimId);
+        endingAnimId = null;
+    }
+    const endingEl = document.getElementById('story-ending');
+    if (endingEl) endingEl.classList.add('hidden');
+
+    showMainMenu();
+}
+// メニューBGM切り替えボタン用
+function toggleMenuBGM() {
+    sound.init();
+    const label = sound.cycleMenuBGM();
+    const btn = document.getElementById('menu-bgm-btn');
+    if (btn) btn.innerText = `🎵 メニューBGM: ${label}`;
+}
+
+// ステージ選択画面の対戦BGM切り替えボタン用
+function toggleBattleBGM() {
+    sound.init();
+    const label = sound.cycleBattleBGM();
+    const btn = document.getElementById('battle-bgm-btn');
+    if (btn) btn.innerText = `🎵 対戦BGM: ${label}`;
+}
+
+// 画面のどこかを最初にタップ・クリックしたらメニューBGMを自動開始
+window.addEventListener('pointerdown', () => {
+    sound.init();
+}, { once: true });
 
 document.getElementById('story-dialog').addEventListener('click', () => {
     showNextDialogLine();
+});
+// メニュー画面で「R」キーを押すと閻魔大王の解禁状態をリセット（確認ダイアログ付き）
+window.addEventListener('keydown', (e) => {
+    if (game && game.gameState === 'MENU' && e.code === 'KeyR') {
+        if (confirm('閻魔大王と「魔法大戦」の解禁状態をリセットしますか？')) {
+            localStorage.removeItem('enma_bgm_unlocked');
+            localStorage.setItem('cleared_story_stage', '9');
+            const chars = JSON.parse(localStorage.getItem('unlocked_characters') || '[]').filter(c => c !== 'ENMA');
+            localStorage.setItem('unlocked_characters', JSON.stringify(chars));
+            alert('リセットしました！');
+            location.reload();
+        }
+    }
+});
+// デバッグ用：メニュー画面で「E」キーを押すとエンドロールを即テスト再生
+window.addEventListener('keydown', (e) => {
+    if (game && game.gameState === 'MENU' && e.code === 'KeyE') {
+        document.getElementById('main-menu').classList.add('hidden');
+        startEndingRoll();
+    }
 });
