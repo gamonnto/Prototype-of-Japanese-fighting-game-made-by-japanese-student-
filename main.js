@@ -395,23 +395,3 @@ window.addEventListener('pointerdown', () => {
 document.getElementById('story-dialog').addEventListener('click', () => {
     showNextDialogLine();
 });
-// メニュー画面で「R」キーを押すと閻魔大王の解禁状態をリセット（確認ダイアログ付き）
-window.addEventListener('keydown', (e) => {
-    if (game && game.gameState === 'MENU' && e.code === 'KeyR') {
-        if (confirm('閻魔大王と「魔法大戦」の解禁状態をリセットしますか？')) {
-            localStorage.removeItem('enma_bgm_unlocked');
-            localStorage.setItem('cleared_story_stage', '9');
-            const chars = JSON.parse(localStorage.getItem('unlocked_characters') || '[]').filter(c => c !== 'ENMA');
-            localStorage.setItem('unlocked_characters', JSON.stringify(chars));
-            alert('リセットしました！');
-            location.reload();
-        }
-    }
-});
-// デバッグ用：メニュー画面で「E」キーを押すとエンドロールを即テスト再生
-window.addEventListener('keydown', (e) => {
-    if (game && game.gameState === 'MENU' && e.code === 'KeyE') {
-        document.getElementById('main-menu').classList.add('hidden');
-        startEndingRoll();
-    }
-});
