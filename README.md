@@ -4,7 +4,7 @@
 全10キャラクターと10種類の和風ステージを収録しました。
 
 ## 🕹️ ブラウザで今すぐ遊ぶ
-以下のリンクからインストール不要でそのままプレイできます（PC対応）：
+以下のリンクからインストール不要でそのままプレイできます（PC、スマホ対応）：
 
 👉 **[ゲームをプレイする](https://gamonnto.github.io/Prototype-of-Japanese-fighting-game-made-by-japanese-student-/)**
 
@@ -36,6 +36,12 @@
 * **鞍馬天狗**：4段空中ジャンプと風・木の葉の弾幕で空を制するスピード型
 * **笠地蔵**：転がる大岩や地蔵の突進で攻める重装甲ファイター
 * **乙姫**：玉手箱の毒や竜巻・魚の群れで翻弄する特殊型
+
+* ---
+
+## 更新履歴 (Update Log)
+* **2026/12/06**：スマートフォン・タブレット対応（横画面用バーチャルパッドを追加）
+* **2026/12/06**：試作版を公開
 
 ---
 
@@ -79,6 +85,12 @@ No installation required—click the link below to play directly in your browser
 * **Kurama Tengu**: A speedster dominating the skies with a 4-stage air jump and wind/leaf barrages.
 * **Kasa Jizo**: An armored fighter charging in with rolling boulders and statue tackles.
 * **Otohime**: A unique fighter disrupting opponents with Tamatebako poison, tornadoes, and schools of fish.
+
+* ---
+
+##Update Log
+* **2026/12/06**: Added mobile & tablet support (landscape virtual gamepad)
+* **2026/12/06**: Initial prototype release
 
 ---
 
