@@ -84,6 +84,7 @@ function chooseFighter(charKey) {
 }
 
 function showStageSelect() {
+    
     if (!game) return;
     document.getElementById('char-select').classList.add('hidden');
     document.getElementById('stage-select').classList.remove('hidden');
@@ -98,6 +99,8 @@ function chooseStage(stageKey) {
 }
 
 function showMainMenu() {
+    const tc = document.getElementById('touch-controls');
+    if (tc) tc.classList.add('hidden');
     if (!game) return;
     if (game.timerInterval) clearInterval(game.timerInterval);
     game.clearAnnouncements();
@@ -171,6 +174,8 @@ document.getElementById('resume-btn').addEventListener('click', () => {
 });
 
 function showStoryStageSelect() {
+    const tc = document.getElementById('touch-controls');
+    if (tc) tc.classList.add('hidden');
     if (!game) return;
     game.mode = 'STORY';
 
