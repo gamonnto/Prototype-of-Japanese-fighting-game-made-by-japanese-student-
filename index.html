@@ -9,7 +9,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="style.css">
 </head>
-<body class="h-screen w-screen overflow-hidden flex flex-col justify-center items-center">
+<body class="h-[100dvh] w-screen overflow-hidden flex flex-col justify-center items-center">
 
     <div id="game-container">
         <!-- Canvas -->
@@ -88,12 +88,15 @@
                 </div>
             </div>
 
-            <!-- サウンド & ポーズボタン -->
-            <div class="absolute top-4 right-4 pointer-events-auto flex gap-2 z-50">
-                <button id="sound-btn" class="bg-gray-800/80 hover:bg-gray-700 text-white p-2 rounded-lg border border-gray-600 text-xs sm:text-sm flex items-center gap-1">
+            <!-- サウンド & 全画面 & ポーズボタン -->
+            <div class="absolute top-2 right-3 pointer-events-auto flex gap-2 z-50">
+                <button id="fullscreen-btn" class="bg-gray-800/85 hover:bg-gray-700 text-white px-2.5 py-1.5 rounded-lg border border-gray-600 text-xs sm:text-sm flex items-center gap-1">
+                    ⛶ <span class="hidden sm:inline">全画面</span>
+                </button>
+                <button id="sound-btn" class="bg-gray-800/85 hover:bg-gray-700 text-white px-2.5 py-1.5 rounded-lg border border-gray-600 text-xs sm:text-sm flex items-center gap-1">
                     <span id="sound-icon">🔊</span> <span class="hidden sm:inline">SOUND</span>
                 </button>
-                <button id="pause-btn" class="hidden bg-gray-800/80 hover:bg-gray-700 text-white p-2 rounded-lg border border-gray-600 text-xs sm:text-sm">
+                <button id="pause-btn" class="hidden bg-gray-800/85 hover:bg-gray-700 text-white px-2.5 py-1.5 rounded-lg border border-gray-600 text-xs sm:text-sm">
                     ⏸️
                 </button>
             </div>
@@ -422,24 +425,24 @@
                 </div>
             </div>
 
-            <!-- タッチバーチャルパッド（スマホ・タブレット用） -->
-            <div id="touch-controls" class="hidden pointer-events-auto flex justify-between items-end w-full pb-2 px-3 opacity-85 select-none">
+            <!-- タッチバーチャルパッド（バトル中のみ表示・z-20でメニューの下に配置） -->
+            <div id="touch-controls" class="hidden pointer-events-auto flex justify-between items-end w-full pb-1 px-2 opacity-85 select-none z-20">
                 <!-- 左手：十字キー -->
-                <div class="grid grid-cols-3 gap-1.5 w-36 h-36">
+                <div class="grid grid-cols-3 gap-1 w-32 h-28">
                     <div></div>
-                    <button id="btn-up" class="v-btn bg-gray-800/85 active:bg-cyan-600 text-white rounded-xl flex items-center justify-center font-bold text-xl border-2 border-gray-500">▲</button>
+                    <button id="btn-up" class="v-btn bg-gray-800/85 active:bg-cyan-600 text-white rounded-lg flex items-center justify-center font-bold text-lg border border-gray-500">▲</button>
                     <div></div>
-                    <button id="btn-left" class="v-btn bg-gray-800/85 active:bg-cyan-600 text-white rounded-xl flex items-center justify-center font-bold text-xl border-2 border-gray-500">◀</button>
-                    <button id="btn-down" class="v-btn bg-gray-800/85 active:bg-cyan-600 text-white rounded-xl flex items-center justify-center font-bold text-xl border-2 border-gray-500">▼</button>
-                    <button id="btn-right" class="v-btn bg-gray-800/85 active:bg-cyan-600 text-white rounded-xl flex items-center justify-center font-bold text-xl border-2 border-gray-500">▶</button>
+                    <button id="btn-left" class="v-btn bg-gray-800/85 active:bg-cyan-600 text-white rounded-lg flex items-center justify-center font-bold text-lg border border-gray-500">◀</button>
+                    <button id="btn-down" class="v-btn bg-gray-800/85 active:bg-cyan-600 text-white rounded-lg flex items-center justify-center font-bold text-lg border border-gray-500">▼</button>
+                    <button id="btn-right" class="v-btn bg-gray-800/85 active:bg-cyan-600 text-white rounded-lg flex items-center justify-center font-bold text-lg border border-gray-500">▶</button>
                 </div>
-
+   
                 <!-- 右手：4ボタン（弱・強・必殺・奥義） -->
-                <div class="grid grid-cols-2 gap-2 w-44 h-36">
-                    <button id="btn-light" class="v-btn bg-blue-600/85 active:bg-blue-400 text-white rounded-2xl flex items-center justify-center font-bold text-sm border-2 border-blue-300 shadow-lg">弱</button>
-                    <button id="btn-heavy" class="v-btn bg-red-600/85 active:bg-red-400 text-white rounded-2xl flex items-center justify-center font-bold text-sm border-2 border-red-300 shadow-lg">強</button>
-                    <button id="btn-special" class="v-btn bg-yellow-600/85 active:bg-yellow-400 text-white rounded-2xl flex items-center justify-center font-bold text-sm border-2 border-yellow-300 shadow-lg">必殺</button>
-                    <button id="btn-super" class="v-btn bg-purple-600/85 active:bg-purple-400 text-white rounded-2xl flex items-center justify-center font-bold text-sm border-2 border-purple-300 shadow-lg">奥義</button>
+                <div class="grid grid-cols-2 gap-1.5 w-36 h-28">
+                    <button id="btn-light" class="v-btn bg-blue-600/85 active:bg-blue-400 text-white rounded-xl flex items-center justify-center font-bold text-xs border border-blue-300 shadow">弱</button>
+                    <button id="btn-heavy" class="v-btn bg-red-600/85 active:bg-red-400 text-white rounded-xl flex items-center justify-center font-bold text-xs border border-red-300 shadow">強</button>
+                    <button id="btn-special" class="v-btn bg-yellow-600/85 active:bg-yellow-400 text-white rounded-xl flex items-center justify-center font-bold text-xs border border-yellow-300 shadow">必殺</button>
+                    <button id="btn-super" class="v-btn bg-purple-600/85 active:bg-purple-400 text-white rounded-xl flex items-center justify-center font-bold text-xs border border-purple-300 shadow">奥義</button>
                 </div>
             </div>
 
