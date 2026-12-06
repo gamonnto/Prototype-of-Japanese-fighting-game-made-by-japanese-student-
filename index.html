@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>昔話格闘</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col justify-center items-center">
+
+    <div id="game-container">
+        <!-- Canvas -->
+        <canvas id="gameCanvas" width="1280" height="720" class="max-w-full max-h-full aspect-video object-contain"></canvas>
+
+        <!-- UI オーバーレイ -->
+        <div id="ui-overlay" class="absolute inset-0 pointer-events-none flex flex-col justify-between p-4 sm:p-6 max-w-[1280px] max-h-[720px] mx-auto">
+            <!-- 会話画面全体を覆う背景コンテナ -->
+            <div id="story-dialog" class="hidden pointer-events-auto absolute inset-0 bg-black flex flex-col justify-end items-center p-6 z-50">
+                <div class="w-[90%] max-w-4xl bg-black/90 border-2 border-yellow-500/80 rounded-2xl p-4 sm:p-6 shadow-2xl flex flex-col justify-between mb-4">
+                    <div class="flex items-start gap-4">
+                        <div id="dialog-icon" class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-tr from-amber-600 to-yellow-400 flex items-center justify-center text-4xl shrink-0 border-2 border-yellow-300 shadow-lg">
+                            🍑
+                        </div>
+                        <div class="flex-1">
+                            <div id="dialog-speaker" class="font-yuji font-bold text-lg sm:text-2xl text-yellow-400 glow-text-yellow mb-1">
+                                桃太郎
+                            </div>
+                            <p id="dialog-text" class="text-sm sm:text-lg text-gray-100 leading-relaxed font-medium min-h-[3em]">
+                                ここにセリフが表示されます。
+                            </p>
+                        </div>
+                    </div>
+                    <div class="text-right text-xs sm:text-sm text-yellow-400/80 font-bold mt-2 animate-pulse">
+                        画面をクリック / タップで次へ ▶
+                    </div>
+                </div>
+            </div>
+
+            <!-- HUD -->
+            <div id="hud" class="hidden flex flex-col w-full">
+                <div class="flex justify-between items-center gap-2 sm:gap-4">
+                    <!-- 1P ステータス -->
+                    <div class="flex-1 flex flex-col items-start">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span id="p1-name" class="font-yuji font-bold text-lg sm:text-2xl text-cyan-400 glow-text-cyan">桃太郎</span>
+                            <div id="p1-rounds" class="flex gap-1"></div>
+                        </div>
+                        <div class="w-full bg-gray-900 border-2 border-cyan-500/50 h-6 sm:h-8 rounded-lg overflow-hidden relative p-0.5">
+                            <div id="p1-hp-red" class="h-full bg-red-600/80 absolute top-0 left-0 bar-transition" style="width: 100%;"></div>
+                            <div id="p1-hp-bar" class="h-full bg-gradient-to-r from-cyan-500 to-emerald-400 relative bar-transition" style="width: 100%;"></div>
+                        </div>
+                        <div class="w-3/4 bg-gray-900 border border-yellow-500/50 h-3 sm:h-4 rounded-md mt-1 overflow-hidden relative">
+                            <div id="p1-sp-bar" class="h-full bg-gradient-to-r from-yellow-600 to-yellow-300 bar-transition" style="width: 0%;"></div>
+                            <span id="p1-sp-text" class="absolute inset-0 flex items-center justify-center text-[10px] font-orbitron font-bold text-black">SUPER 0%</span>
+                        </div>
+                    </div>
+
+                    <!-- タイマー & VS -->
+                    <div class="flex flex-col items-center px-2">
+                        <div id="timer" class="font-orbitron font-black text-3xl sm:text-5xl text-yellow-400 glow-text-yellow bg-black/70 px-4 py-1 rounded-xl border border-yellow-500/30">99</div>
+                        <span id="game-mode-tag" class="text-[10px] sm:text-xs text-gray-400 mt-1 font-bold tracking-widest uppercase">VS CPU</span>
+                    </div>
+
+                    <!-- 2P ステータス -->
+                    <div class="flex-1 flex flex-col items-end">
+                        <div class="flex items-center gap-2 mb-1">
+                            <div id="p2-rounds" class="flex gap-1"></div>
+                            <span id="p2-name" class="font-yuji font-bold text-lg sm:text-2xl text-pink-500 glow-text-pink">かぐや姫</span>
+                        </div>
+                        <div class="w-full bg-gray-900 border-2 border-pink-500/50 h-6 sm:h-8 rounded-lg overflow-hidden relative p-0.5">
+                            <div id="p2-hp-red" class="h-full bg-red-600/80 absolute top-0 right-0 bar-transition" style="width: 100%;"></div>
+                            <div id="p2-hp-bar" class="h-full bg-gradient-to-l from-pink-500 to-rose-400 relative float-right bar-transition" style="width: 100%;"></div>
+                        </div>
+                        <div class="w-3/4 bg-gray-900 border border-yellow-500/50 h-3 sm:h-4 rounded-md mt-1 overflow-hidden relative">
+                            <div id="p2-sp-bar" class="h-full bg-gradient-to-l from-yellow-600 to-yellow-300 bar-transition float-right" style="width: 0%;"></div>
+                            <span id="p2-sp-text" class="absolute inset-0 flex items-center justify-center text-[10px] font-orbitron font-bold text-black">SUPER 0%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- コンボ表示 -->
+                <div class="flex justify-between w-full mt-2">
+                    <div id="p1-combo" class="opacity-0 font-orbitron font-black text-2xl sm:text-4xl text-yellow-300 glow-text-yellow transition-opacity">0 COMBO!</div>
+                    <div id="p2-combo" class="opacity-0 font-orbitron font-black text-2xl sm:text-4xl text-yellow-300 glow-text-yellow transition-opacity">0 COMBO!</div>
+                </div>
+            </div>
+
+            <!-- サウンド & ポーズボタン -->
+            <div class="absolute top-4 right-4 pointer-events-auto flex gap-2 z-50">
+                <button id="sound-btn" class="bg-gray-800/80 hover:bg-gray-700 text-white p-2 rounded-lg border border-gray-600 text-xs sm:text-sm flex items-center gap-1">
+                    <span id="sound-icon">🔊</span> <span class="hidden sm:inline">SOUND</span>
+                </button>
+                <button id="pause-btn" class="hidden bg-gray-800/80 hover:bg-gray-700 text-white p-2 rounded-lg border border-gray-600 text-xs sm:text-sm">
+                    ⏸️
+                </button>
+            </div>
+
+            <!-- 1. メインメニュー画面 -->
+            <div id="main-menu" class="pointer-events-auto flex flex-col items-center justify-center h-full bg-black/75 backdrop-blur-md rounded-2xl p-6 border border-cyan-500/30">
+                <h1 class="font-yuji font-black text-4xl sm:text-7xl text-transparent bg-clip-text bg-gradient-to-r from-orange-400 via-pink-500 to-yellow-300 mb-2 glow-text-gold tracking-wider">
+                    昔話格闘
+                </h1>
+                <p class="text-gray-300 text-sm sm:text-base mb-8 tracking-widest">～ 繪巻絵本 和風絵巻アリーナ ～</p>
+
+                <div class="flex flex-col gap-3 w-64 sm:w-80">
+                    <button onclick="selectGameMode('STORY')" class="arcade-btn bg-gradient-to-r from-amber-500 via-orange-600 to-red-600 hover:from-amber-400 hover:to-red-500 text-white font-bold py-3 px-6 rounded-xl text-center text-lg shadow-lg shadow-amber-500/30 flex items-center justify-center gap-2">
+                        📜 ストーリーモード
+                    </button>
+                    <button onclick="selectGameMode('CPU')" class="arcade-btn bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold py-3 px-6 rounded-xl text-center text-lg">
+                        VS CPU (一人手合)
+                    </button>
+                    <button onclick="selectGameMode('2P')" class="arcade-btn bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white font-bold py-3 px-6 rounded-xl text-center text-lg">
+                        VS 2P (二人対戦)
+                    </button>
+                    <button onclick="selectGameMode('PRACTICE')" class="arcade-btn bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold py-3 px-6 rounded-xl text-center text-lg">
+                        プラクティス (修業)
+                    </button>
+                    <button onclick="openMoveList('MENU')" class="arcade-btn bg-gradient-to-r from-yellow-600 to-amber-600 hover:from-yellow-500 hover:to-amber-500 text-white font-bold py-2.5 px-6 rounded-xl text-center text-md flex items-center justify-center gap-2">
+                        📖 操作目録
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3.7. ストーリープロローグ画面 -->
+            <div id="story-prologue" class="hidden pointer-events-auto absolute inset-0 bg-black flex flex-col items-center justify-center p-8 z-50 transition-opacity duration-1000">
+                <div class="max-w-2xl text-center space-y-6 animate-fade-in">
+                    <h2 class="font-yuji font-black text-3xl sm:text-5xl text-yellow-400 glow-text-gold tracking-widest">
+                        ～ 昔話絵巻 序章 ～
+                    </h2>
+                    <div id="prologue-text" class="font-yuji text-sm sm:text-xl text-gray-200 leading-loose min-h-[120px] px-4">
+                    </div>
+                    <p class="text-xs text-yellow-400/70 font-bold animate-pulse mt-8">
+                        画面をクリック / タップで次へ ▶
+                    </p>
+                </div>
+            </div>
+
+            <!-- 2. CPU 難易度選択 -->
+            <div id="difficulty-modal" class="hidden pointer-events-auto flex flex-col items-center justify-center h-full bg-black/80 backdrop-blur-md rounded-2xl p-6">
+                <h2 class="font-yuji font-bold text-2xl sm:text-3xl text-cyan-400 mb-6">難易度を選択</h2>
+                <div class="flex flex-col gap-4 w-60">
+                    <button onclick="startGameWithDifficulty('EASY')" class="arcade-btn bg-green-600 hover:bg-green-500 text-white font-bold py-3 rounded-xl">EASY (初級)</button>
+                    <button onclick="startGameWithDifficulty('NORMAL')" class="arcade-btn bg-yellow-600 hover:bg-yellow-500 text-white font-bold py-3 rounded-xl">NORMAL (中級)</button>
+                    <button onclick="startGameWithDifficulty('HARD')" class="arcade-btn bg-red-600 hover:bg-red-500 text-white font-bold py-3 rounded-xl">HARD (上級)</button>
+                    <button onclick="showMainMenu()" class="mt-4 text-gray-400 hover:text-white text-sm">キャンセル</button>
+                </div>
+            </div>
+
+            <!-- 3. キャラクター選択画面 -->
+            <div id="char-select" class="hidden pointer-events-auto flex flex-col items-center justify-between h-full w-full bg-black/85 backdrop-blur-md rounded-2xl p-4 sm:p-6 border border-pink-500/30 overflow-y-auto">
+                <div class="text-center my-2">
+                    <h2 id="char-select-title" class="font-yuji font-black text-2xl sm:text-4xl text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-pink-500">1P 英傑選択</h2>
+                    <p id="char-select-subtitle" class="text-xs sm:text-sm text-gray-400 mt-1">操作する英傑を選んでください</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 w-full my-auto max-w-6xl">
+                    <!-- 桃太郎 -->
+                    <div id="char-card-MOMOTARO" onclick="chooseFighter('MOMOTARO')" class="relative cursor-pointer bg-gray-900/80 hover:bg-orange-950/60 border-2 border-gray-700 hover:border-orange-400 rounded-2xl p-4 transition flex flex-col items-center group">
+                        <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-red-600 to-orange-400 flex items-center justify-center text-4xl mb-2 shadow-lg shadow-orange-500/30 group-hover:scale-110 transition">🍑</div>
+                        <h3 class="font-yuji font-bold text-xl text-orange-400">桃太郎</h3>
+                        <p class="text-xs text-gray-400 mt-1 text-center">日本一の剣士</p>
+                        <div class="w-full mt-3 text-[11px] text-gray-300 space-y-1">
+                            <div>必殺技: 桃炎波</div>
+                            <div>奥義: 桃華一閃</div>
+                        </div>
+                    </div>
+
+                    <!-- かぐや姫 -->
+                    <div id="char-card-KAGUYA" onclick="chooseFighter('KAGUYA')" class="relative cursor-pointer bg-gray-900/80 hover:bg-pink-950/60 border-2 border-gray-700 hover:border-pink-500 rounded-2xl p-4 transition flex flex-col items-center group">
+                        <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-purple-600 to-pink-500 flex items-center justify-center text-4xl mb-2 shadow-lg shadow-pink-500/30 group-hover:scale-110 transition">🌙</div>
+                        <h3 class="font-yuji font-bold text-xl text-pink-400">かぐや姫</h3>
+                        <p class="text-xs text-gray-400 mt-1 text-center">月の姫君</p>
+                        <div class="w-full mt-3 text-[11px] text-gray-300 space-y-1">
+                            <div>必殺技: 竹林月光弾</div>
+                            <div>奥義: 月華天昇光</div>
+                        </div>
+                    </div>
+
+                    <!-- 金太郎 -->
+                    <div id="char-card-KINTARO" onclick="chooseFighter('KINTARO')" class="relative cursor-pointer bg-gray-900/80 hover:bg-amber-950/60 border-2 border-gray-700 hover:border-amber-500 rounded-2xl p-4 transition flex flex-col items-center group">
+                        <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-amber-600 to-yellow-500 flex items-center justify-center text-4xl mb-2 shadow-lg shadow-amber-500/30 group-hover:scale-110 transition">🪓</div>
+                        <h3 class="font-yuji font-bold text-xl text-amber-400">金太郎</h3>
+                        <p class="text-xs text-gray-400 mt-1 text-center">足柄山の力持ち</p>
+                        <div class="w-full mt-3 text-[11px] text-gray-300 space-y-1">
+                            <div>必殺技: 震地まさかり</div>
+                            <div>奥義: 足柄雷神斧</div>
+                        </div>
+                    </div>
+
+                    <!-- 赤鬼 -->
+                    <div id="char-card-AKAONI" onclick="chooseFighter('AKAONI')" class="relative cursor-pointer bg-gray-900/80 hover:bg-red-950/60 border-2 border-gray-700 hover:border-red-500 rounded-2xl p-4 transition flex flex-col items-center group">
+                        <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-red-700 to-rose-500 flex items-center justify-center text-4xl mb-2 shadow-lg shadow-red-500/30 group-hover:scale-110 transition">👹</div>
+                        <h3 class="font-yuji font-bold text-xl text-red-500">赤鬼</h3>
+                        <p class="text-xs text-gray-400 mt-1 text-center">鬼ヶ島の頭領</p>
+                        <div class="w-full mt-3 text-[11px] text-gray-300 space-y-1">
+                            <div>必殺技: 鬼火金棒撃</div>
+                            <div>奥義: 地獄大噴火</div>
+                        </div>
+                    </div>
+
+                    <!-- 花咲かじいさん -->
+                    <div id="char-card-HANASAKA" onclick="chooseFighter('HANASAKA')" class="relative cursor-pointer bg-gray-900/80 hover:bg-pink-950/60 border-2 border-gray-700 hover:border-pink-400 rounded-2xl p-4 transition flex flex-col items-center group">
+                        <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-pink-600 to-rose-300 flex items-center justify-center text-4xl mb-2 shadow-lg shadow-pink-500/30 group-hover:scale-110 transition">🌸</div>
+                        <h3 class="font-yuji font-bold text-xl text-pink-300">花咲かじいさん</h3>
+                        <p class="text-xs text-gray-400 mt-1 text-center">枯木咲かせし翁</p>
+                        <div class="w-full mt-3 text-[11px] text-gray-300 space-y-1">
+                            <div>必殺技: 灰吹雪</div>
+                            <div>奥義: ここほれワンワン</div>
+                        </div>
+                    </div>
+
+                    <!-- 乙姫 -->
+                    <div id="char-card-OTOHIME" onclick="chooseFighter('OTOHIME')" class="relative cursor-pointer bg-gray-900/80 hover:bg-teal-950/60 border-2 border-gray-700 hover:border-teal-400 rounded-2xl p-4 transition flex flex-col items-center group">
+                        <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-teal-500 to-cyan-300 flex items-center justify-center text-4xl mb-2 shadow-lg shadow-teal-500/30 group-hover:scale-110 transition">👝</div>
+                        <h3 class="font-yuji font-bold text-xl text-teal-300">乙姫</h3>
+                        <p class="text-xs text-gray-400 mt-1 text-center">竜宮城の絶対主</p>
+                        <div class="w-full mt-3 text-[11px] text-gray-300 space-y-1">
+                            <div>必殺技: 海の踊り子</div>
+                            <div>奥義: 竜宮老いの白煙</div>
+                        </div>
+                    </div>
+
+                    <!-- 閻魔大王 -->
+                    <div id="char-card-ENMA" onclick="chooseFighter('ENMA')" class="relative cursor-pointer bg-gray-900/80 hover:bg-purple-950/60 border-2 border-gray-700 hover:border-purple-500 rounded-2xl p-4 transition flex flex-col items-center group">
+                        <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-purple-900 via-red-900 to-amber-500 flex items-center justify-center text-4xl mb-2 shadow-lg shadow-purple-500/40 group-hover:scale-110 transition">👑</div>
+                        <h3 class="font-yuji font-bold text-xl text-purple-400">閻魔大王</h3>
+                        <p class="text-xs text-gray-400 mt-1 text-center">冥府の絶対審判者</p>
+                        <div class="w-full mt-3 text-[11px] text-gray-300 space-y-1">
+                            <div>必殺技: 業火審判</div>
+                            <div>奥義: 冥府閻魔帳</div>
+                        </div>
+                    </div>
+
+                    <!-- 雪女 -->
+                    <div id="char-card-YUKIONNA" onclick="chooseFighter('YUKIONNA')" class="relative cursor-pointer bg-gray-900/80 hover:bg-sky-950/60 border-2 border-gray-700 hover:border-sky-400 rounded-2xl p-4 transition flex flex-col items-center group">
+                        <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-sky-600 to-blue-400 flex items-center justify-center text-4xl mb-2 shadow-lg shadow-sky-500/30 group-hover:scale-110 transition">❄️</div>
+                        <h3 class="font-yuji font-bold text-xl text-sky-400">雪女</h3>
+                        <p class="text-xs text-gray-400 mt-1 text-center">銀世界の妖精</p>
+                        <div class="w-full mt-3 text-[11px] text-gray-300 space-y-1">
+                            <div>必殺技: 氷柱落とし</div>
+                            <div>奥義: 氷華凍結陣</div>
+                        </div>
+                    </div>
+
+                    <!-- 鞍馬天狗 -->
+                    <div id="char-card-TENGU" onclick="chooseFighter('TENGU')" class="relative cursor-pointer bg-gray-900/80 hover:bg-emerald-950/60 border-2 border-gray-700 hover:border-emerald-500 rounded-2xl p-4 transition flex flex-col items-center group">
+                        <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-emerald-700 to-green-500 flex items-center justify-center text-4xl mb-2 shadow-lg shadow-emerald-500/30 group-hover:scale-110 transition">👺</div>
+                        <h3 class="font-yuji font-bold text-xl text-emerald-400">鞍馬天狗</h3>
+                        <p class="text-xs text-gray-400 mt-1 text-center">霊山の疾風</p>
+                        <div class="w-full mt-3 text-[11px] text-gray-300 space-y-1">
+                            <div>必殺技: 葉団扇大風</div>
+                            <div>奥義: 鞍馬大天狗嵐</div>
+                        </div>
+                    </div>
+
+                    <!-- 笠地蔵 -->
+                    <div id="char-card-KASA_JIZO" onclick="chooseFighter('KASA_JIZO')" class="relative cursor-pointer bg-gray-900/80 hover:bg-slate-950/60 border-2 border-gray-700 hover:border-slate-400 rounded-2xl p-4 transition flex flex-col items-center group">
+                        <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-slate-600 to-gray-400 flex items-center justify-center text-4xl mb-2 shadow-lg shadow-slate-500/30 group-hover:scale-110 transition">👒</div>
+                        <h3 class="font-yuji font-bold text-xl text-slate-300">笠地蔵</h3>
+                        <p class="text-xs text-gray-400 mt-1 text-center">恩返しの守護神</p>
+                        <div class="w-full mt-3 text-[11px] text-gray-300 space-y-1">
+                            <div>必殺技: 恩返し岩石</div>
+                            <div>奥義: 六地蔵降臨</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-center my-2">
+                    <button onclick="backFromCharSelect()" class="bg-gray-800 hover:bg-gray-700 text-white px-6 py-2 rounded-xl text-sm">戻る</button>
+                </div>
+            </div>
+
+            <!-- 3.5. ステージ選択画面 -->
+            <div id="stage-select" class="hidden pointer-events-auto flex flex-col items-center justify-between h-full w-full bg-black/85 backdrop-blur-md rounded-2xl p-4 sm:p-6 border border-cyan-500/30 overflow-y-auto">
+                <div class="text-center my-2">
+                    <h2 class="font-yuji font-black text-2xl sm:text-4xl text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-pink-500">合戦場（ステージ）選択</h2>
+                    <p class="text-xs sm:text-sm text-gray-400 mt-1">戦いの舞台を選んでください</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 w-full my-auto max-w-6xl">
+                    <!-- 鬼ヶ島 -->
+                    <div onclick="chooseStage('ONIGASHIMA')" class="cursor-pointer bg-gray-900/80 hover:bg-red-950/60 border-2 border-gray-700 hover:border-red-500 rounded-2xl p-4 transition flex flex-col items-center group">
+                        <div class="text-4xl mb-2 group-hover:scale-110 transition">👹</div>
+                        <h3 class="font-yuji font-bold text-lg text-red-400">鬼ヶ島・城門前</h3>
+                        <p class="text-xs text-gray-400 mt-1 text-center">禍々しい赤き焔が揺らめく鬼の居城</p>
+                    </div>
+
+                    <!-- 竹林月夜 -->
+                    <div onclick="chooseStage('BAMBOO_MOON')" class="cursor-pointer bg-gray-900/80 hover:bg-cyan-950/60 border-2 border-gray-700 hover:border-cyan-400 rounded-2xl p-4 transition flex flex-col items-center group">
+                        <div class="text-4xl mb-2 group-hover:scale-110 transition">🌕</div>
+                        <h3 class="font-yuji font-bold text-lg text-cyan-400">竹林月夜</h3>
+                        <p class="text-xs text-gray-400 mt-1 text-center">蒼い月光が差し込む静寂の竹林</p>
+                    </div>
+
+                    <!-- 霊峰富士 -->
+                    <div onclick="chooseStage('MOUNT_FUJI')" class="cursor-pointer bg-gray-900/80 hover:bg-pink-950/60 border-2 border-gray-700 hover:border-pink-400 rounded-2xl p-4 transition flex flex-col items-center group">
+                        <div class="text-4xl mb-2 group-hover:scale-110 transition">🗻</div>
+                        <h3 class="font-yuji font-bold text-lg text-pink-300">霊峰富士・雲海</h3>
+                        <p class="text-xs text-gray-400 mt-1 text-center">雲海を見下ろす神聖なる富士の山頂</p>
+                    </div>
+
+                    <!-- 竜宮城 -->
+                    <div onclick="chooseStage('RYUGU_JO')" class="cursor-pointer bg-gray-900/80 hover:bg-teal-950/60 border-2 border-gray-700 hover:border-teal-400 rounded-2xl p-4 transition flex flex-col items-center group">
+                        <div class="text-4xl mb-2 group-hover:scale-110 transition">🐢</div>
+                        <h3 class="font-yuji font-bold text-lg text-teal-300">深海・竜宮城</h3>
+                        <p class="text-xs text-gray-400 mt-1 text-center">海底に佇む空間。巨大亀に要注意！</p>
+                    </div>
+
+                    <!-- 五条大橋 -->
+                    <div onclick="chooseStage('GOJO_OHASHI')" class="cursor-pointer bg-gray-900/80 hover:bg-purple-950/60 border-2 border-gray-700 hover:border-purple-400 rounded-2xl p-4 transition flex flex-col items-center group">
+                        <div class="text-4xl mb-2 group-hover:scale-110 transition">🌉</div>
+                        <h3 class="font-yuji font-bold text-lg text-purple-300">五条大橋・鞍馬の宵</h3>
+                        <p class="text-xs text-gray-400 mt-1 text-center">欄干並ぶ京の橋。時折吹き荒れる桜嵐</p>
+                    </div>
+
+                    <!-- おむすび山 -->
+                    <div onclick="chooseStage('OMUSUBI_YAMA')" class="cursor-pointer bg-gray-900/80 hover:bg-emerald-950/60 border-2 border-gray-700 hover:border-emerald-400 rounded-2xl p-4 transition flex flex-col items-center group">
+                        <div class="text-4xl mb-2 group-hover:scale-110 transition">🍙</div>
+                        <h3 class="font-yuji font-bold text-lg text-emerald-300">おむすび山</h3>
+                        <p class="text-xs text-gray-400 mt-1 text-center">恵み（と災い）が降ってくる賑やかな山</p>
+                    </div>
+
+                    <!-- 化け狸のからくり屋敷 -->
+                    <div onclick="chooseStage('TANUKI_YASHIKI')" class="cursor-pointer bg-gray-900/80 hover:bg-amber-950/60 border-2 border-gray-700 hover:border-amber-500 rounded-2xl p-4 transition flex flex-col items-center group">
+                        <div class="text-4xl mb-2 group-hover:scale-110 transition">🦝</div>
+                        <h3 class="font-yuji font-bold text-lg text-amber-300">化け狸のからくり屋敷</h3>
+                        <p class="text-xs text-gray-400 mt-1 text-center">化け狸の住処。何が起こるか分からない、、、</p>
+                    </div>
+
+                    <!-- 天空・雷神の雷雲 -->
+                    <div onclick="chooseStage('RAIJIN_CLOUD')" class="cursor-pointer bg-gray-900/80 hover:bg-yellow-950/60 border-2 border-gray-700 hover:border-yellow-400 rounded-2xl p-4 transition flex flex-col items-center group">
+                        <div class="text-4xl mb-2 group-hover:scale-110 transition">⚡️</div>
+                        <h3 class="font-yuji font-bold text-lg text-yellow-300">天空・雷神の雷雲</h3>
+                        <p class="text-xs text-gray-400 mt-1 text-center">3つの雷雲が浮かぶステージ</p>
+                    </div>
+
+                    <!-- わらしべ長者・大逆転の原っぱ -->
+                    <div onclick="chooseStage('WARASHIBE')" class="cursor-pointer bg-gray-900/80 hover:bg-yellow-950/60 border-2 border-gray-700 hover:border-yellow-400 rounded-2xl p-4 transition flex flex-col items-center group">
+                        <div class="text-4xl mb-2 group-hover:scale-110 transition">🌾</div>
+                        <h3 class="font-yuji font-bold text-lg text-yellow-300">逆転の野原</h3>
+                        <p class="text-xs text-gray-400 mt-1 text-center">藁一本で奇跡を起こせ！</p>
+                    </div>
+
+                    <!-- 冥界・賽の河原 -->
+                    <div onclick="chooseStage('SAINO_KAWARA')" class="cursor-pointer bg-gray-900/80 hover:bg-purple-950/60 border-2 border-gray-700 hover:border-purple-500 rounded-2xl p-4 transition flex flex-col items-center group">
+                        <div class="text-4xl mb-2 group-hover:scale-110 transition">💀</div>
+                        <h3 class="font-yuji font-bold text-lg text-purple-400">冥界・賽の河原</h3>
+                        <p class="text-xs text-gray-400 mt-1 text-center">妖光漂う黄泉の国</p>
+                    </div>
+                </div>
+
+                <div class="flex gap-4 my-2">
+                    <button onclick="showCharSelect()" class="bg-gray-800 hover:bg-gray-700 text-white px-6 py-2 rounded-xl text-sm">戻る</button>
+                </div>
+            </div>
+
+            <!-- 3.6. ストーリー章選択画面 -->
+            <div id="story-stage-select" class="hidden pointer-events-auto flex flex-col items-center justify-between h-full w-full bg-black/85 backdrop-blur-md rounded-2xl p-4 sm:p-6 border border-amber-500/30 overflow-y-auto">
+                <div class="text-center my-2">
+                    <h2 class="font-yuji font-black text-2xl sm:text-4xl text-amber-400 glow-text-yellow">絵巻物語 章選択</h2>
+                    <p class="text-xs sm:text-sm text-gray-400 mt-1">挑む物語の章を選んでください</p>
+                </div>
+
+                <div id="story-stage-list" class="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full max-w-4xl my-auto"></div>
+
+                <div class="flex justify-center my-2">
+                    <button onclick="showMainMenu()" class="bg-gray-800 hover:bg-gray-700 text-white px-6 py-2 rounded-xl text-sm">戻る</button>
+                </div>
+            </div>
+
+            <!-- 4. 技表スクリーン -->
+            <div id="movelist-screen" class="hidden pointer-events-auto flex flex-col h-full bg-gray-950/95 backdrop-blur-xl rounded-2xl p-4 sm:p-6 border border-yellow-500/40 overflow-y-auto">
+                <div class="flex justify-between items-center pb-3 border-b border-gray-800">
+                    <h2 class="font-yuji font-bold text-2xl sm:text-3xl text-yellow-400 glow-text-yellow flex items-center gap-2">
+                        📖 操作目録
+                    </h2>
+                    <button onclick="closeMoveList()" class="bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-2 rounded-xl text-sm transition">
+                        ✕ 閉じる
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-4">
+                    <!-- 操作キー配置 -->
+                    <div class="bg-gray-800/60 p-3 rounded-lg border border-gray-700">
+                        <div class="font-bold text-cyan-300 mb-1">【1P プレイヤー】</div>
+                        <div class="grid grid-cols-2 gap-y-1 text-gray-300">
+                            <div>移動 / ガード: <span class="text-yellow-400 font-mono font-bold">W A S D</span></div>
+                            <div>弱攻撃: <span class="text-yellow-400 font-mono font-bold">FもしくはJ</span></div>
+                            <div>強攻撃: <span class="text-yellow-400 font-mono font-bold">GもしくはK</span></div>
+                            <div>必殺技: <span class="text-yellow-400 font-mono font-bold">HもしくはL</span></div>
+                            <div class="col-span-2">奥義: <span class="text-yellow-400 font-mono font-bold">TもしくはU</span> (SUPER 100%時)</div>
+                        </div>
+                    </div>
+
+                    <div class="bg-gray-800/60 p-3 rounded-lg border border-gray-700">
+                        <div class="font-bold text-pink-400 mb-1">【2P プレイヤー】</div>
+                        <div class="grid grid-cols-1 gap-y-1 text-gray-300">
+                            <div>移動 / ガード: <span class="text-yellow-400 font-mono font-bold">↑ ← ↓ → (矢印キー)</span></div>
+                            <div>攻撃: <span class="text-yellow-400 font-mono font-bold">I</span>(弱) / <span class="text-yellow-400 font-mono font-bold">O</span>(強) / <span class="text-yellow-400 font-mono font-bold">P</span>(必殺) / <span class="text-yellow-400 font-mono font-bold">[</span>(奥義)</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- アナウンス表示 -->
+            <div id="announcement-overlay" class="hidden absolute inset-0 flex items-center justify-center pointer-events-none z-30">
+                <h2 id="announcement-text" class="font-yuji font-black text-4xl sm:text-7xl text-yellow-400 glow-text-yellow animate-bounce text-center px-4">
+                    一本目
+                </h2>
+            </div>
+
+            <!-- ポーズ画面 -->
+            <div id="pause-menu" class="hidden absolute inset-0 pointer-events-auto flex flex-col items-center justify-center h-full bg-black/80 backdrop-blur-md rounded-2xl p-6 z-40">
+                <h2 class="font-yuji font-bold text-3xl text-white mb-6">一時停止中</h2>
+                <div class="flex flex-col gap-3 w-60">
+                    <button id="resume-btn" class="arcade-btn bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-3 rounded-xl">再開</button>
+                    <button onclick="openMoveList('PAUSE')" class="arcade-btn bg-yellow-600 hover:bg-yellow-500 text-white font-bold py-3 rounded-xl">📖 技表を見る</button>
+                    <button onclick="showMainMenu()" class="arcade-btn bg-red-600 hover:bg-red-500 text-white font-bold py-3 rounded-xl">メインメニューへ</button>
+                </div>
+            </div>
+
+            <!-- タッチバーチャルパッド -->
+            <div id="touch-controls" class="pointer-events-auto flex justify-between items-end w-full pb-2 px-2 sm:hidden opacity-80">
+                <div class="grid grid-cols-3 gap-1 w-36 h-36">
+                    <div></div>
+                    <button id="btn-up" class="v-btn bg-gray-800/80 active:bg-cyan-600 text-white rounded-lg flex items-center justify-center font-bold text-xl border border-gray-600">▲</button>
+                    <div></div>
+                    <button id="btn-left" class="v-btn bg-gray-800/80 active:bg-cyan-600 text-white rounded-lg flex items-center justify-center font-bold text-xl border border-gray-600">◀</button>
+                    <button id="btn-down" class="v-btn bg-gray-800/80 active:bg-cyan-600 text-white rounded-lg flex items-center justify-center font-bold text-xl border border-gray-600">▼</button>
+                    <button id="btn-right" class="v-btn bg-gray-800/80 active:bg-cyan-600 text-white rounded-lg flex items-center justify-center font-bold text-xl border border-gray-600">▶</button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 w-44 h-36">
+                    <button id="btn-light" class="v-btn bg-blue-600/80 active:bg-blue-400 text-white rounded-xl flex items-center justify-center font-bold text-xs border border-blue-400">弱(J)</button>
+                    <button id="btn-heavy" class="v-btn bg-red-600/80 active:bg-red-400 text-white rounded-xl flex items-center justify-center font-bold text-xs border border-red-400">強(K)</button>
+                    <button id="btn-special" class="v-btn bg-yellow-600/80 active:bg-yellow-400 text-white rounded-xl flex items-center justify-center font-bold text-xs border border-yellow-400">必殺(L)</button>
+                    <button id="btn-super" class="v-btn bg-purple-600/80 active:bg-purple-400 text-white rounded-xl flex items-center justify-center font-bold text-xs border border-purple-400">奥義(U)</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- JavaScript 読み込み（順番重要） -->
+    <script src="js/sound.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/fighter.js"></script>
+    <script src="js/game.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
