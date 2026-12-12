@@ -7,9 +7,7 @@ window.onload = () => {
 function selectGameMode(mode) {
     if (!game) return;
     game.mode = mode;
-    if (mode === 'STORY') {
-        showStoryStageSelect();
-    } else if (mode === 'CPU') {
+    if (mode === 'STORY' || mode === 'CPU') {
         document.getElementById('main-menu').classList.add('hidden');
         document.getElementById('difficulty-modal').classList.remove('hidden');
     } else {
@@ -21,7 +19,11 @@ function startGameWithDifficulty(diff) {
     if (!game) return;
     game.difficulty = diff;
     document.getElementById('difficulty-modal').classList.add('hidden');
-    showCharSelect();
+    if (game.mode === 'STORY') {
+        showStoryStageSelect();
+    } else {
+        showCharSelect();
+    }
 }
 
 function showCharSelect() {
