@@ -34,6 +34,9 @@ class Fighter {
         this.poisonTimer = 0;
         this.dogTimer = 0;
         this.inputBuffer = [];
+        this.invincibleTimer = 0;
+        this.comboDamageCount = 0;
+        this.lastHitTime = 0;
     }
 
     spawnWarpSmoke() {
@@ -124,6 +127,7 @@ class Fighter {
         if (this.superCooldown > 0) this.superCooldown--;
         if (this.counterCooldown > 0) this.counterCooldown--;
         if (this.dogTimer > 0) this.dogTimer--;
+        if (this.invincibleTimer > 0) this.invincibleTimer--;
 
         if (this.charKey === 'HANASAKA' && this.dogTimer > 0) {
             if (Math.abs(this.x - opponent.x) < 80 && Math.abs(this.y - opponent.y) < 80) {
@@ -984,6 +988,9 @@ class Fighter {
     }
 
     takeDamage(amount, attacker, pushForce = null, hitStun = null, moveType = null) {
+        // ★壁ハメ脱出後の無敵時間中はダメージ無効
+        if (this.invincibleTimer > 0) return;
+
         const isP1 = this.num === 1;
         if (this.charKey === 'ENMA' && this.state === 'ATTACK' && this.attackType === 'HEAVY' && this.animFrame >= 3 && this.animFrame <= 18) {
             sound.playGuard();
@@ -1001,6 +1008,13 @@ class Fighter {
 
         const comboScale = Math.max(0.2, 1.0 - (attacker.combo * 0.2));
         const scaledAmount = amount * comboScale;
+
+        // ★壁ハメ対策1：自分が画面端（x <= 90 または x >= 1190）にいるとき、攻撃した側を大きく後ろへ押し戻す
+        const isAtWall = (this.game.stage !== 'TANUKI_YASHIKI') && (this.x <= 90 || this.x >= 1190);
+        if (isAtWall && attacker) {
+            const pushBack = isGuarding ? 14 : 18;
+            attacker.vx = (attacker.x < this.x) ? -pushBack : pushBack;
+        }
 
         if (isGuarding && this.state !== 'DOWN') {
             sound.playGuard();
@@ -1025,6 +1039,27 @@ class Fighter {
         this.sp = Math.min(100, this.sp + 10);
         attacker.combo++;
         attacker.comboTimer = 90;
+
+        // ★壁ハメ対策2：1.5秒以内に4回連続で被弾したら強制的に吹き飛ばして無敵脱出！
+        const now = Date.now();
+        if (now - this.lastHitTime < 1500) {
+            this.comboDamageCount++;
+        } else {
+            this.comboDamageCount = 1;
+        }
+        this.lastHitTime = now;
+
+        if (this.hp > 0 && this.comboDamageCount >= 4) {
+            this.comboDamageCount = 0;
+            this.invincibleTimer = 45; // 45フレーム（約0.75秒）無敵
+            this.state = 'JUMP';
+            this.isGrounded = false;
+            this.vy = -12;
+            // 画面中央に向かって大きく脱出ジャンプ
+            this.vx = (this.x < 640) ? 16 : -16;
+            this.game.spawnHitImpact(this.x, this.y - 60, '#ffffff', true);
+            return;
+        }
 
         if (moveType === 'ICE_SHARD') {
             this.game.hitstop = 0;
@@ -1063,6 +1098,9 @@ class Fighter {
 
     draw(ctx) {
         ctx.save();
+        if (this.invincibleTimer > 0 && Math.floor(this.invincibleTimer / 3) % 2 === 0) {
+            ctx.globalAlpha = 0.45;
+        }
         ctx.translate(this.x, this.y);
         if (!this.facingRight) ctx.scale(-1, 1);
 
